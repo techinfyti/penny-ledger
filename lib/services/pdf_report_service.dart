@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -15,7 +17,7 @@ class PdfReportService {
     required String currencyCode,
     Map<String, String> groupNames = const {},
   }) async {
-    final bytes = await _buildPdf(
+    final bytes = await buildPdf(
       title: title,
       subtitle: subtitle,
       transactions: transactions,
@@ -33,7 +35,7 @@ class PdfReportService {
     required String currencyCode,
     Map<String, String> groupNames = const {},
   }) async {
-    final bytes = await _buildPdf(
+    final bytes = await buildPdf(
       title: title,
       subtitle: subtitle,
       transactions: transactions,
@@ -43,14 +45,16 @@ class PdfReportService {
     await Printing.layoutPdf(onLayout: (format) async => bytes);
   }
 
-  Future<Uint8List> _buildPdf({
+  @visibleForTesting
+  Future<Uint8List> buildPdf({
     required String title,
     required String subtitle,
     required List<Expense> transactions,
     required String currencyCode,
     Map<String, String> groupNames = const {},
+    bool compress = true,
   }) async {
-    final doc = pw.Document();
+    final doc = pw.Document(compress: compress);
     final dateFormat = DateFormat('MMM d, yyyy');
 
     final income = transactions
@@ -85,12 +89,13 @@ class PdfReportService {
             pw.Table(
               border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
               columnWidths: const {
-                0: pw.FlexColumnWidth(2),
-                1: pw.FlexColumnWidth(2),
-                2: pw.FlexColumnWidth(1.5),
+                0: pw.FlexColumnWidth(1.9),
+                1: pw.FlexColumnWidth(1.9),
+                2: pw.FlexColumnWidth(2.4),
                 3: pw.FlexColumnWidth(1.5),
-                4: pw.FlexColumnWidth(2),
-                5: pw.FlexColumnWidth(3),
+                4: pw.FlexColumnWidth(1.4),
+                5: pw.FlexColumnWidth(2.2),
+                6: pw.FlexColumnWidth(2.5),
               },
               children: [
                 pw.TableRow(
@@ -98,6 +103,7 @@ class PdfReportService {
                   children: [
                     _cell('Date', bold: true),
                     _cell('Category', bold: true),
+                    _cell('Paid to / Received from', bold: true),
                     _cell('Group', bold: true),
                     _cell('Type', bold: true),
                     _cell('Amount', bold: true),
@@ -109,6 +115,7 @@ class PdfReportService {
                     children: [
                       _cell(dateFormat.format(t.date)),
                       _cell(t.category),
+                      _cell(t.personName),
                       _cell(groupNames[t.groupId] ?? ''),
                       _cell(t.type == TransactionType.income ? 'Income' : 'Expense'),
                       _cell(
